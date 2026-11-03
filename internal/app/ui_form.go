@@ -14,7 +14,7 @@ import (
 func platformPicker(cx *core.Scope, selected *core.Signal[string], choose func(provider)) core.Node {
 	var items []core.Node
 	for _, p := range providers {
-		items = append(items, base.MenuItem{TestID: "provider-" + p.ID, Label: p.Name, Style: menuItemStyle, OnSelect: func() { choose(p) }, Children: []core.Node{providerMark(cx, p, 24), text(cx, p.Name, 13, core.FontWeightNormal, ink), spacer(), core.Show{When: func() bool { return selected.Get() == p.ID }, Then: func(*core.Scope) core.Node { return icon(cx, lucide.Check(), 14, ink) }}}, StyleFunc: adaptiveStyle(cx, menuItemStyle, nil)})
+		items = append(items, base.MenuItem{TestID: "provider-" + p.ID, Label: p.Name, Style: menuItemStyle, OnSelect: func() { choose(p) }, Children: []core.Node{providerMark(cx, p, 24), text(cx, p.Name, 13, core.FontWeightNormal, ink), spacer(), core.Show{When: func() bool { return selected.Get() == p.ID }, Then: func(*core.Scope) core.Node { return icon(cx, lucide.Check(), 14, ink) }}}, StyleFunc: controlStyle(cx, menuItemStyle, nil)})
 	}
 	return core.View{Style: core.Style{Gap: 8}, Children: []core.Node{text(cx, "平台", 13, core.FontWeightMedium, ink),
 		base.Menu{TestID: "provider-picker", Label: "选择平台", Placement: core.PlaceBottom, Offset: 5, Margin: 12, Style: core.Style{Height: core.Pt(40), Padding: core.Symmetric(0, 12), BorderWidth: 1, BorderColor: line, CornerRadius: 6, Cursor: core.CursorPointer}, PopupStyle: popupStyle.Merge(core.Style{MinWidth: core.Pt(240)}), BackdropStyle: backdropStyle,
@@ -47,7 +47,7 @@ func (s *state) importScreen(cx *core.Scope) core.Node {
 		digits.Set(strconv.Itoa(editing.Digits))
 		period.Set(strconv.Itoa(editing.Period))
 	}
-	back := func() { s.message.Set(""); s.page.Set("list"); s.editing = nil }
+	back := s.closeForm
 	choose := func(p provider) {
 		if selected.GetUntracked() != p.ID {
 			selected.Set(p.ID)
@@ -193,7 +193,7 @@ func (s *state) importScreen(cx *core.Scope) core.Node {
 	save.Disabled = qrBusy.Get
 	return core.View{Style: fillViewport, Children: []core.Node{
 		core.View{Style: core.Style{Padding: core.Edges{Top: 16, Left: 16, Right: 20, Bottom: 4}}, Children: []core.Node{row(ghost(cx, "back", "返回", lucide.ChevronLeft(), back), text(cx, title, 16, core.FontWeightSemibold, ink))}},
-		pageContent(cx, body...), s.toast(),
+		pageContent(cx, body...),
 		core.View{Style: core.Style{Padding: core.Symmetric(16, 24), BorderColor: line, Borders: core.Edges{Top: 1}}, Children: []core.Node{save}, StyleFunc: adaptiveStyle(cx, core.Style{BorderColor: line}, nil)},
 	},
 	}

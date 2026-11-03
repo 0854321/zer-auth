@@ -1,7 +1,7 @@
 name: ZerAuth
 id: dev.zer.auth
-version: 0.2.2
-build_number: 5
+version: 0.2.3
+build_number: 6
 window: { width: 440, height: 680 }
 icon:
   png: assets/icon.png

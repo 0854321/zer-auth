@@ -31,9 +31,9 @@ func (s *state) categoryPicker() core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		categories := categoriesOf(s.accounts.Get())
 		selectCategory := func(id string) func() { return func() { s.category.Set(id) } }
-		items := []core.Node{base.MenuItem{TestID: "filter-all", Label: "全部平台", Style: menuItemStyle, OnSelect: selectCategory(""), Children: []core.Node{text(cx, "全部平台", 13, core.FontWeightMedium, ink)}, StyleFunc: adaptiveStyle(cx, menuItemStyle, nil)}}
+		items := []core.Node{base.MenuItem{TestID: "filter-all", Label: "全部平台", Style: menuItemStyle, OnSelect: selectCategory(""), Children: []core.Node{text(cx, "全部平台", 13, core.FontWeightMedium, ink)}, StyleFunc: controlStyle(cx, menuItemStyle, nil)}}
 		for _, c := range categories {
-			items = append(items, base.MenuItem{TestID: "filter-" + c.ID, Label: c.Name, Style: menuItemStyle, OnSelect: selectCategory(c.ID), Children: []core.Node{providerMark(cx, providerByID(c.ID), 22), text(cx, c.Name, 13, core.FontWeightNormal, ink), spacer(), text(cx, strconv.Itoa(c.Count), 11, core.FontWeightNormal, muted)}, StyleFunc: adaptiveStyle(cx, menuItemStyle, nil)})
+			items = append(items, base.MenuItem{TestID: "filter-" + c.ID, Label: c.Name, Style: menuItemStyle, OnSelect: selectCategory(c.ID), Children: []core.Node{providerMark(cx, providerByID(c.ID), 22), text(cx, c.Name, 13, core.FontWeightNormal, ink), spacer(), text(cx, strconv.Itoa(c.Count), 11, core.FontWeightNormal, muted)}, StyleFunc: controlStyle(cx, menuItemStyle, nil)})
 		}
 		return base.Menu{TestID: "category-filter", Label: "筛选平台", Placement: core.PlaceBottom, Offset: 5, Margin: 12,
 			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Symmetric(0, 10), Height: core.Pt(32), Gap: 6, BorderWidth: 1, BorderColor: line, CornerRadius: 6, Cursor: core.CursorPointer}, PopupStyle: popupStyle, BackdropStyle: backdropStyle,
@@ -117,7 +117,7 @@ func (s *state) listScreen(cx *core.Scope) core.Node {
 			},
 			},
 		},
-		}, s.toast(),
+		},
 	},
 	}
 }
@@ -128,8 +128,8 @@ func (s *state) accountCard(cx *core.Scope, a otp.Account) core.Node {
 			Color: muted}, nil),
 		},
 			base.Menu{TestID: "account-menu-" + a.ID, Label: "账号操作", Placement: core.PlaceBottom, Align: core.AlignEnd, Offset: 5, Style: core.Style{Width: core.Pt(28), Height: core.Pt(24), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, CornerRadius: 4, Cursor: core.CursorPointer, Hover: &core.Style{Background: subtle}}, PopupStyle: popupStyle, BackdropStyle: backdropStyle, Trigger: icon(cx, lucide.Ellipsis(), 16, muted), Children: []core.Node{
-				base.MenuItem{TestID: "edit-" + a.ID, Label: "编辑", Style: menuItemStyle, OnSelect: func() { s.editPage(a) }, Children: []core.Node{icon(cx, lucide.Pencil(), 14, ink), text(cx, "编辑", 13, core.FontWeightNormal, ink)}, StyleFunc: adaptiveStyle(cx, menuItemStyle, nil)},
-				base.MenuItem{TestID: "remove-" + a.ID, Label: "移除", Style: menuItemStyle, OnSelect: func() { s.remove(a) }, Children: []core.Node{icon(cx, lucide.Trash(), 14, danger), text(cx, "移除", 13, core.FontWeightNormal, danger)}, StyleFunc: adaptiveStyle(cx, menuItemStyle, nil)},
+				base.MenuItem{TestID: "edit-" + a.ID, Label: "编辑", Style: menuItemStyle, OnSelect: func() { s.editPage(a) }, Children: []core.Node{icon(cx, lucide.Pencil(), 14, ink), text(cx, "编辑", 13, core.FontWeightNormal, ink)}, StyleFunc: controlStyle(cx, menuItemStyle, nil)},
+				base.MenuItem{TestID: "remove-" + a.ID, Label: "移除", Style: menuItemStyle, OnSelect: func() { s.remove(a) }, Children: []core.Node{icon(cx, lucide.Trash(), 14, danger), text(cx, "移除", 13, core.FontWeightNormal, danger)}, StyleFunc: controlStyle(cx, menuItemStyle, nil)},
 			}, StyleFunc: adaptiveStyle(cx, core.Style{
 				Hover: &core.Style{Background: subtle}}, nil), PopupStyleFunc: adaptiveStyle(cx, popupStyle, nil),
 			}),

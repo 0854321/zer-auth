@@ -33,6 +33,7 @@ type state struct {
 	store                                                      *vault.Vault
 	tray                                                       tray.Menu
 	locked, exists, busy                                       *core.Signal[bool]
+	navigationBusy                                             *core.Signal[bool]
 	page, message, notice, search, password, confirm, category *core.Signal[string]
 	accounts                                                   *core.Signal[[]otp.Account]
 	now                                                        *core.Signal[time.Time]
@@ -53,7 +54,8 @@ func Root(cfg Config) func(*core.Scope) core.Node {
 			locked: core.NewSignal(cx, true), exists: core.NewSignal(cx, false), busy: core.NewSignal(cx, false),
 			page: core.NewSignal(cx, "list"), message: core.NewSignal(cx, ""), notice: core.NewSignal(cx, ""),
 			search: core.NewSignal(cx, ""), password: core.NewSignal(cx, ""), confirm: core.NewSignal(cx, ""),
-			category: core.NewSignal(cx, ""), noticeExpires: core.NewSignal(cx, time.Time{}),
+			navigationBusy: core.NewSignal(cx, false),
+			category:       core.NewSignal(cx, ""), noticeExpires: core.NewSignal(cx, time.Time{}),
 			accounts: core.NewSignalFunc(cx, []otp.Account{}, nil), now: core.NewSignal(cx, cx.Now())}
 		if dir == "" {
 			s.fatal = "无法找到应用数据目录，请使用打包后的应用运行。"
@@ -117,21 +119,13 @@ func Root(cfg Config) func(*core.Scope) core.Node {
 		})
 		cx.OnBackPress(func() bool {
 			if s.page.GetUntracked() == "add" {
-				s.page.Set("list")
-				s.message.Set("")
+				s.closeForm()
 				return true
 			}
-			return false
+			return s.navigationBusy.GetUntracked()
 		})
 		return core.View{TestID: "app-root", Style: fillViewport.Merge(core.Style{Background: bg, Color: ink, PaddingEnv: core.EnvEdges{Top: core.EnvSafeArea, Bottom: core.EnvSafeArea}}), Children: []core.Node{
-			core.Show{When: s.locked.Get, Then: s.lockScreen, Else: func(cx *core.Scope) core.Node {
-				return core.Dynamic(func(cx *core.Scope) core.Node {
-					if s.page.Get() == "add" {
-						return s.importScreen(cx)
-					}
-					return s.listScreen(cx)
-				})
-			}},
+			core.Show{When: s.locked.Get, Then: s.lockScreen, Else: s.pages},
 		}, StyleFunc: adaptiveStyle(cx, core.Style{Background: bg, Color: ink}, nil),
 		}
 	}
@@ -190,6 +184,7 @@ func (s *state) lock() {
 		return
 	}
 	s.session++
+	s.navigationBusy.Set(false)
 	s.page.Set("list")
 	s.search.Set("")
 	s.category.Set("")
@@ -206,16 +201,35 @@ func (s *state) lock() {
 	s.cx.DismissKeyboard()
 }
 
-func (s *state) addPage() { s.editing = nil; s.message.Set(""); s.page.Set("add") }
+func (s *state) addPage() {
+	if s.locked.GetUntracked() || s.page.GetUntracked() != "list" || s.navigationBusy.GetUntracked() {
+		return
+	}
+	s.cx.DismissKeyboard()
+	s.editing = nil
+	s.message.Set("")
+	s.page.Set("add")
+}
+
+func (s *state) closeForm() {
+	s.cx.DismissKeyboard()
+	s.message.Set("")
+	s.editing = nil
+	s.page.Set("list")
+}
 
 func (s *state) editPage(a otp.Account) {
+	if s.locked.GetUntracked() || s.page.GetUntracked() != "list" || s.navigationBusy.GetUntracked() {
+		return
+	}
+	s.cx.DismissKeyboard()
 	s.editing = &a
 	s.message.Set("")
 	s.page.Set("add")
 }
 
 func (s *state) saveAccount(a otp.Account) {
-	if s.locked.GetUntracked() || s.store == nil {
+	if s.locked.GetUntracked() || s.store == nil || s.page.GetUntracked() != "add" || s.navigationBusy.GetUntracked() {
 		return
 	}
 	if err := a.Normalize(); err != nil {
@@ -250,7 +264,7 @@ func (s *state) saveAccount(a otp.Account) {
 }
 
 func (s *state) importAccounts(incoming []otp.Account) {
-	if s.locked.GetUntracked() || s.store == nil {
+	if s.locked.GetUntracked() || s.store == nil || s.page.GetUntracked() != "add" || s.navigationBusy.GetUntracked() {
 		return
 	}
 	all := slices.Clone(s.accounts.GetUntracked())

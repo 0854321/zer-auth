@@ -47,9 +47,9 @@ func button(cx *core.Scope, id, title string, svg *core.SVG, primary bool, actio
 		children = append(children, text(cx, title, 13, core.FontWeightMedium, color))
 	}
 	return core.View{TestID: id, Role: core.RoleButton, Label: title, OnPress: func(core.PressEvent) { action() }, HitSlop: core.All(4),
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 7, Height: core.Pt(36), MinWidth: core.Pt(36), Padding: core.Symmetric(0, 12), Background: fill, BorderWidth: 1, BorderColor: border, CornerRadius: 6, Cursor: core.CursorPointer, Hover: &core.Style{Opacity: core.Alpha(.8)}, Active: &core.Style{Opacity: core.Alpha(.6)}}, Children: children, StyleFunc: adaptiveStyle(cx, core.Style{
+		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 7, Height: core.Pt(36), MinWidth: core.Pt(36), Padding: core.Symmetric(0, 12), Background: fill, BorderWidth: 1, BorderColor: border, CornerRadius: 6, Cursor: core.CursorPointer, Hover: &core.Style{Opacity: core.Alpha(.8)}, Active: &core.Style{Opacity: core.Alpha(.84)}}, Children: children, StyleFunc: controlStyle(cx, core.Style{
 			Background: fill, BorderColor: border,
-			Hover: &core.Style{Opacity: core.Alpha(.8)}, Active: &core.Style{Opacity: core.Alpha(.6)}}, nil),
+			Hover: &core.Style{Opacity: core.Alpha(.8)}, Active: &core.Style{Opacity: core.Alpha(.84)}}, nil),
 	}
 }
 
@@ -58,7 +58,7 @@ func ghost(cx *core.Scope, id, label string, svg *core.SVG, action func()) core.
 	b.Label = label
 	b.Style = core.Style{Width: core.Pt(32), Height: core.Pt(32), CornerRadius: 6, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Cursor: core.CursorPointer, Hover: &core.Style{Background: subtle}, Active: &core.Style{Background: line}}
 	b.HitSlop = core.All(6)
-	b.StyleFunc = adaptiveStyle(cx, b.Style, nil)
+	b.StyleFunc = controlStyle(cx, b.Style, nil)
 	return b
 }
 
@@ -143,7 +143,7 @@ func (s *state) lockScreen(cx *core.Scope) core.Node {
 		}
 		return core.Style{}
 	}
-	b.StyleFunc = adaptiveStyle(cx, b.Style, b.StyleFunc)
+	b.StyleFunc = controlStyle(cx, b.Style, b.StyleFunc)
 	cx.OnKey("enter", s.unlock)
 	var content core.Node
 	if s.fatal != "" {
@@ -173,6 +173,6 @@ func choice(cx *core.Scope, id, title, value string, selected *core.Signal[strin
 		}
 		return core.Style{Background: subtle, BorderColor: subtle}
 	}
-	b.StyleFunc = adaptiveStyle(cx, b.Style, b.StyleFunc)
+	b.StyleFunc = controlStyle(cx, b.Style, b.StyleFunc)
 	return b
 }
