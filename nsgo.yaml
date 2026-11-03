@@ -1,0 +1,13 @@
+name: ZerAuth
+id: dev.zer.auth
+version: 0.2.2
+build_number: 5
+window: { width: 440, height: 680 }
+icon:
+  png: assets/icon.png
+dev:
+  target: native
+  hot_reload: true
+build:
+  output: dist
+  targets: [macos_arm64, android_arm64]

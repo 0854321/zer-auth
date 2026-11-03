@@ -1,0 +1,25 @@
+[tools]
+go = "1.27.3"
+
+[env]
+GOPROXY = "https://goproxy.cn"
+
+[tasks.dev]
+description = "运行 macOS 应用，保存后重新编译"
+run = "go tool nsgo dev"
+
+[tasks.test]
+description = "检查代码与测试"
+run = "go vet ./... && go test ./..."
+
+[tasks.build]
+description = "构建 macOS App 和 Android APK"
+run = "go tool nsgo build"
+
+[tasks.mac]
+description = "构建并打开 macOS App"
+run = "go tool nsgo build -target macos_arm64 -run"
+
+[tasks.android]
+description = "构建 Android arm64 APK"
+run = "go tool nsgo build -target android_arm64"
