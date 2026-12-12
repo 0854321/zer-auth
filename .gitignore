@@ -1,8 +1,8 @@
 .DS_Store
 .nsgo/
+.nsh/
+target/
 dist/
 *.log
-*.test
 *.vault
 *.tmp
-coverage.out

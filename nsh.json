@@ -1,0 +1,14 @@
+{
+  "name": "ZerAuth",
+  "id": "dev.zer.auth",
+  "version": "0.3.2",
+  "build": 9,
+  "icon": "assets/icon.png",
+  "window": { "title": "ZerAuth", "defaultSize": { "width": 440, "height": 680 }, "closeOnPress": false },
+  "locales": ["zh-Hans"],
+  "rust": ".",
+  "android": {
+    "permissions": ["android.permission.USE_BIOMETRIC"],
+    "libraries": [".nsh/android/vault-bridge.jar"]
+  }
+}

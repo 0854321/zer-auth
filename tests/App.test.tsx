@@ -1,0 +1,203 @@
+import { expect, open, test } from "nsh/test";
+import qrBase64 from "./fixtures/provisioning.json";
+
+const password = "integration test password";
+const googleSecret = "JBSWY3DPEHPK3PXR";
+const githubLink = "otpauth://totp/GitHub:ci%40example.test?secret=JBSWY3DPEHPK3PXQ&issuer=GitHub&algorithm=SHA256&digits=8&period=45";
+const qrLink = "otpauth://totp/GitHub:qr%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=GitHub";
+const loginPassword = "  synthetic登录🔐 password !  ";
+const updatedLoginPassword = "new synthetic password";
+
+test("creates, imports, edits, copies, searches, locks and reopens", async () => {
+  const options = { platform: "android" as const, width: 390, height: 600, clock: { time: 1_700_000_000_000 } };
+  const app = await open("../App.tsx", options);
+  await app.waitFor("id:confirm-password");
+  await app.type("id:password", password);
+  await app.type("id:confirm-password", password);
+  await app.press("id:unlock");
+  await app.waitFor("id:add-account", { timeout: 15_000 });
+
+  await app.press("id:add-account");
+  await app.waitFor("id:secret");
+  await app.press("id:paste-secret");
+  await app.waitFor("text:剪贴板中没有可粘贴的文本");
+  await app.type("id:secret", googleSecret);
+  await app.press("id:advanced-toggle");
+  await app.scroll("id:page-content", 450);
+  expect(app.shows("id:period")).toBe(true);
+  await app.setColorScheme("dark");
+  expect(app.value("id:secret")).toBe(googleSecret);
+  await app.press("id:save-account");
+  await app.waitFor("text:账号 1");
+  await app.waitFor("text:已添加 1 个账号");
+  await app.wait(3100);
+  expect(app.shows("id:notice")).toBe(false);
+
+  await app.press("label:复制 账号 1 验证码");
+  expect(app.clipboard()).toMatch(/^\d{6}$/);
+  await app.wait(2000);
+  await app.press("label:复制 账号 1 验证码");
+  await app.wait(1100);
+  expect(app.shows("text:已请求复制")).toBe(true);
+  await app.wait(29_000);
+  expect(app.clipboard() || "").toBe("");
+
+  await app.press("id:section-credentials");
+  await app.waitFor("text:暂无密码条目");
+  await app.press("id:add-credential");
+  await app.type("id:credential-platform", "Example Platform");
+  await app.type("id:credential-username", "login@example.test");
+  await app.press("id:save-credential");
+  await app.waitFor("text:请填写登录密码");
+  await app.paste("id:credential-password", { text: loginPassword });
+  await app.press("id:save-credential");
+  await app.waitFor("text:Example Platform");
+  expect(app.shows("id:revealed-credential")).toBe(false);
+
+  await app.press("label:复制账号");
+  await app.waitUntil(() => app.clipboard() === "login@example.test");
+  await app.press("label:复制密码");
+  await app.waitUntil(() => app.clipboard() === loginPassword);
+  await app.wait(30_100);
+  expect(app.clipboard() || "").toBe("");
+
+  await app.type("id:credential-search", "unknown");
+  expect(app.shows("text:Example Platform")).toBe(false);
+  await app.clear("id:credential-search");
+  await app.type("id:credential-search", "LOGIN@");
+  await app.waitFor("text:Example Platform");
+  await app.press("label:密码条目操作");
+  await app.press("text:查看或编辑");
+  await app.waitFor("id:credential-password");
+  expect(app.value("id:credential-password") || "").toBe("");
+  await app.press("id:reveal-credential");
+  await app.waitFor("id:revealed-credential");
+  await app.wait(15_100);
+  expect(app.shows("id:revealed-credential")).toBe(false);
+  await app.press("id:reveal-credential");
+  await app.waitFor("id:revealed-credential");
+  await app.setLifecycle("inactive");
+  expect(app.shows("id:revealed-credential")).toBe(false);
+  await app.setLifecycle("active");
+  await app.clear("id:credential-username");
+  await app.type("id:credential-username", "renamed@example.test");
+  await app.press("id:save-credential");
+  await app.waitFor("text:renamed@example.test");
+  await app.press("id:section-codes");
+  await app.waitFor("text:账号 1");
+
+  await app.press("id:add-account");
+  await app.press("id:tab-link");
+  const bytes = Uint8Array.from(atob(qrBase64), (c) => c.charCodeAt(0));
+  app.onPick(() => [{ name: "provisioning.png", type: "image/png", data: bytes }]);
+  await app.press("id:import-qr");
+  await app.waitUntil(() => app.value("id:import-uri") === qrLink);
+  await app.paste("id:import-uri", { text: `\n${githubLink}` });
+  await app.press("id:save-account");
+  await app.waitFor("text:ci@example.test");
+  expect(app.shows("text:qr@example.test")).toBe(true);
+
+  await app.press("id:category-filter");
+  await app.press("id:filter-github");
+  expect(app.shows("text:账号 1")).toBe(false);
+  await app.type("id:search", "ci@");
+  expect(app.shows("text:ci@example.test")).toBe(true);
+  await app.press("id:group-github >> text:⋯");
+  await app.press("text:编辑");
+  await app.press("id:advanced-toggle");
+  await app.scroll("id:page-content", 450);
+  expect(app.value("id:period")).toBe("45");
+  await app.scroll("id:page-content", -450);
+  await app.clear("id:account-name");
+  await app.type("id:account-name", "edited-ci");
+  await app.press("id:save-account");
+  await app.waitFor("text:edited-ci");
+  await app.press("label:复制 edited-ci 验证码");
+  expect(app.clipboard()).toMatch(/^\d{8}$/);
+
+  await app.press("id:add-account");
+  await app.back();
+  await app.waitFor("text:edited-ci");
+  await app.press("id:lock");
+  await app.waitFor("id:password");
+  expect(app.shows("id:confirm-password")).toBe(false);
+  app.dispose();
+
+  const reopened = await open("../App.tsx", options);
+  await reopened.waitFor("id:password");
+  await reopened.type("id:password", password);
+  await reopened.press("id:unlock");
+  await reopened.waitFor("text:edited-ci", { timeout: 15_000 });
+
+  await reopened.press("id:section-credentials");
+  await reopened.waitFor("text:renamed@example.test");
+  await reopened.press("label:复制密码");
+  await reopened.waitUntil(() => reopened.clipboard() === loginPassword);
+  await reopened.press("label:密码条目操作");
+  await reopened.press("text:查看或编辑");
+  await reopened.press("id:credential-history-toggle");
+  await reopened.waitFor("text:暂无历史密码");
+  await reopened.type("id:credential-password", updatedLoginPassword);
+  await reopened.press("id:save-credential");
+  await reopened.waitFor("text:密码条目已保存");
+  await reopened.press("label:复制密码");
+  await reopened.waitUntil(() => reopened.clipboard() === updatedLoginPassword);
+
+  await reopened.press("label:密码条目操作");
+  await reopened.press("text:查看或编辑");
+  await reopened.type("id:credential-password", updatedLoginPassword);
+  await reopened.press("id:save-credential");
+  await reopened.waitFor("text:renamed@example.test");
+  await reopened.press("id:lock");
+  await reopened.waitFor("id:password");
+  await reopened.type("id:password", password);
+  await reopened.press("id:unlock");
+  await reopened.waitFor("text:renamed@example.test", { timeout: 15_000 });
+
+  await reopened.press("label:密码条目操作");
+  await reopened.press("text:查看或编辑");
+  await reopened.press("id:credential-history-toggle");
+  await reopened.waitFor("id:history-entry-0");
+  expect(reopened.shows("id:history-entry-1")).toBe(false);
+  expect(reopened.shows("id:history-value-0")).toBe(false);
+  await reopened.press("id:history-reveal-0");
+  await reopened.waitFor("id:history-value-0");
+  await reopened.wait(15_100);
+  expect(reopened.shows("id:history-value-0")).toBe(false);
+  await reopened.press("id:history-copy-0");
+  await reopened.waitUntil(() => reopened.clipboard() === loginPassword);
+  await reopened.press("id:credential-back");
+  await reopened.waitFor("text:renamed@example.test");
+  await reopened.press("label:复制密码");
+  await reopened.waitUntil(() => reopened.clipboard() === updatedLoginPassword);
+
+  reopened.onDialog(() => "移除");
+  await reopened.press("label:密码条目操作");
+  await reopened.press("text:移除");
+  await reopened.waitFor("text:暂无密码条目");
+  await reopened.press("id:section-codes");
+  await reopened.waitFor("text:edited-ci");
+
+  await reopened.type("id:search", "edited-ci");
+  await reopened.press("id:group-github >> text:⋯");
+  await reopened.press("text:移除");
+  await reopened.waitFor("text:账号已移除");
+  expect(reopened.shows("label:复制 edited-ci 验证码")).toBe(false);
+
+  await reopened.clear("id:search");
+  await reopened.press("id:add-account");
+  await reopened.press("id:tab-link");
+  const scrollLinks = Array.from("ABCDEFGHIJKLMNOP", (suffix, index) => {
+    const name = `滚动账号${String(index + 1).padStart(2, "0")}`;
+    return `otpauth://totp/Scroll:${encodeURIComponent(name)}?secret=NB2WYZLDN52XEZI${suffix}`;
+  });
+  await reopened.paste("id:import-uri", { text: scrollLinks.join("\n") });
+  await reopened.press("id:save-account");
+  await reopened.waitFor("id:accounts");
+  await reopened.scroll("id:accounts", 1900);
+  await reopened.press("label:复制 滚动账号16 验证码");
+  await reopened.press("id:add-account");
+  await reopened.back();
+  await reopened.waitFor("id:accounts");
+  await reopened.press("label:复制 滚动账号16 验证码");
+});
